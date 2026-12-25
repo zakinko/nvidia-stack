@@ -167,7 +167,7 @@ driver_version() {
   local v
   if [[ $MODE != download ]]; then v=$(installed_driver)
   elif [[ $OS == ubuntu2404 ]]; then v=$(apt-cache policy nvidia-persistenced | sed -nE 's/^ *Candidate: ([0-9]+:)?([0-9.]+).*/\2/p')
-  else v=$(dnf -q repoquery --latest-limit 1 --qf '%{version}\n' nvidia-driver-cuda | grep . | tail -n1)
+  else v=$(dnf -q repoquery --latest-limit 1 --qf '%{version}\n' "nvidia-driver-cuda-$DRIVER.*" | grep . | tail -n1)
   fi
   [[ ${v%%.*} == "$DRIVER" ]] || die "Expected driver $DRIVER but found '${v:-none}'"
   echo "$v"

@@ -20,7 +20,7 @@ else
   installed_driver() { echo "$DRIVER.x"; }
   PKGS=(doca-ofed); [[ $DOCA == none ]] && PKGS=()
   if [[ $OS == ubuntu2404 ]]; then PKGS+=(nvidia-fabricmanager nvidia-persistenced nvlsm)
-  else PKGS+=(nvidia-driver-cuda kmod-nvidia-open-dkms nvidia-fabricmanager nvlsm); fi
+  else PKGS+=(nvidia-driver-cuda kmod-nvidia-open-dkms nvidia-fabricmanager-direct nvlsm); fi
 fi
 if [[ $OS == ubuntu2404 ]]; then
   o=(); [[ $MODE == offline ]] && o=("${APT_OFFLINE[@]}")
