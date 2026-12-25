@@ -20,9 +20,9 @@ has el9 'nvidia-driver:620-open' "$o"; has el9 'latest-3.6-LTS/rhel9' "$o"; has 
 has el9 'nvidia-fabricmanager-direct' "$o"; has el9 'RPM-GPG-KEY-doca' "$o"
 o=$(nv el9 plan --driver 580 --hgx yes); has el9-580 'nvidia-driver:580-open' "$o"; hasnt el9-580 'fabricmanager-direct' "$o"
 o=$(nv el10 plan --hgx yes)
-has el10 'versionlock' "$o"; hasnt el10 'dnf module' "$o"; has el10 'codeready-builder-for-rhel-10' "$o"; has el10 'nvidia-fabricmanager-direct' "$o"
+has el10 'priority=10' "$o"; has el10 'versionlock' "$o"; hasnt el10 'dnf module' "$o"; has el10 'codeready-builder-for-rhel-10' "$o"; has el10 'nvidia-fabricmanager-direct' "$o"
 o=$(nv ubuntu plan --hgx yes)
-has ubuntu 'nvidia-driver-pinning-620' "$o"; has ubuntu 'nvidia-headless-open' "$o"; has ubuntu 'doca_keyring.gpg' "$o"
+has ubuntu 'origin linux.mellanox.com' "$o"; has ubuntu 'nvidia-driver-pinning-620' "$o"; has ubuntu 'nvidia-headless-open' "$o"; has ubuntu 'doca_keyring.gpg' "$o"
 o=$(nv ubuntu plan --driver 580 --doca 3.2-lts --cuda 13.4)
 has ubuntu-580 'nvidia-headless-580-open' "$o"; has ubuntu-580 'GPG-KEY-Mellanox.pub' "$o"; has ubuntu-580 'cuda-toolkit-13-4' "$o"
 # DOCA must come before the driver.

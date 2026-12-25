@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 
-VERSION=0.2.0
+VERSION=0.2.1
 CUDA_REPO=https://developer.download.nvidia.com/compute/cuda/repos
 DOCA_REPO=https://linux.mellanox.com/public/repo/doca
 
@@ -16,8 +16,8 @@ DCGM=yes
 HGX=auto
 ASSUME_YES=no
 EXECUTE=no
-COMMAND=
-DIR=
+COMMAND=''
+DIR=''
 KERNEL=$(uname -r)
 MODE=online   # online, download (collect packages) or offline (install from DIR)
 PKGS=()
@@ -167,7 +167,7 @@ driver_version() {
   local v
   if [[ $MODE != download ]]; then v=$(installed_driver)
   elif [[ $OS == ubuntu2404 ]]; then v=$(apt-cache policy nvidia-persistenced | sed -nE 's/^ *Candidate: ([0-9]+:)?([0-9.]+).*/\2/p')
-  else v=$(dnf -q repoquery --latest-limit 1 --qf '%{version}\n' nvidia-driver-cuda | tail -n1)
+  else v=$(dnf -q repoquery --latest-limit 1 --qf '%{version}\n' nvidia-driver-cuda | grep . | tail -n1)
   fi
   [[ ${v%%.*} == "$DRIVER" ]] || die "Expected driver $DRIVER but found '${v:-none}'"
   echo "$v"
@@ -235,6 +235,8 @@ baseurl=$base/
 enabled=1
 gpgcheck=1
 gpgkey=$base/$key
+# Prefer these over the distribution's RDMA packages, which have a higher epoch.
+priority=10
 REPO
   run dnf makecache -y
   pkg doca-ofed
@@ -298,6 +300,12 @@ ubuntu_doca() {
   write_file "$SYSROOT/etc/apt/sources.list.d/doca.list" <<LIST
 deb [signed-by=$ring] $base ./
 LIST
+  # NVIDIA's CUDA repository is pinned at 600 and has an older mft that DOCA cannot use.
+  write_file "$SYSROOT/etc/apt/preferences.d/nvidia-stack-doca" <<'PIN'
+Package: *
+Pin: origin linux.mellanox.com
+Pin-Priority: 900
+PIN
   run apt-get update
   pkg doca-ofed
 }
@@ -337,7 +345,7 @@ offline_repo() {
     write_file "$SYSROOT/etc/apt/nvidia-stack-offline.list" <<<"deb [trusted=yes] file:$DIR/packages ./"
     run apt-get "${APT_OFFLINE[@]}" update
   else
-    local k keys=
+    local k keys=''
     for k in "$DIR"/keys/*; do keys+="file://$k "; done
     # module_hotfixes: the EL9 driver packages are modular, and this copy has no module data.
     write_file "$SYSROOT/etc/yum.repos.d/nvidia-stack-offline.repo" <<REPO
@@ -358,7 +366,7 @@ load_offline() {
   DIR=$(cd "$DIR" && pwd)
   [[ $DIR != *[[:space:]]* ]] || die "The path must not contain spaces: $DIR"
   [[ -r $DIR/choices ]] || die "$DIR was not made by 'download'"
-  local k v os= kernel=
+  local k v os='' kernel=''
   while IFS='=' read -r k v; do
     case $k in
       os) os=$v ;; kernel) kernel=$v ;; driver) DRIVER=$v ;; doca) DOCA=$v ;;

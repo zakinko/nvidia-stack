@@ -8,7 +8,7 @@ DELL=https://downloads.dell.com
 CATALOG=${SERVERFW_CATALOG:-}      # test hook: a local Catalog.gz
 GROUPS_ALL="bmc bios cpld board hgx raid boss nic disk"
 ONLY="bmc bios cpld board hgx raid boss nic"
-DIR= MODEL= COMMAND= ASSUME_YES=no
+DIR='' MODEL='' COMMAND='' ASSUME_YES=no
 
 usage() {
   cat <<'USAGE'
@@ -44,7 +44,7 @@ dmi() { dmidecode -s "$1" 2>/dev/null | grep -v '^#' | head -n1 || true; }
 
 # Sets VENDOR, PRODUCT, BOARD and, on Dell, SYSID (the 4-digit ID in Dell's catalog).
 identify() {
-  VENDOR=other PRODUCT= BOARD= SYSID=
+  VENDOR=other PRODUCT='' BOARD='' SYSID=''
   have dmidecode || die "dmidecode is not installed"
   case $(dmi system-manufacturer) in
     Dell*) VENDOR=dell ;;

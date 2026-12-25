@@ -34,9 +34,9 @@ jobs:
       matrix:
         include:
           - image: "rockylinux/rockylinux:9"
-            kernel: "dnf -q repoquery --latest-limit 1 --qf '%{version}-%{release}.%{arch}\\n' kernel-devel | tail -n1"
+            kernel: "dnf -q repoquery --latest-limit 1 --qf %{version}-%{release}.%{arch} kernel-devel | grep . | tail -n1"
           - image: "rockylinux/rockylinux:10"
-            kernel: "dnf -q repoquery --latest-limit 1 --qf '%{version}-%{release}.%{arch}\\n' kernel-devel | tail -n1"
+            kernel: "dnf -q repoquery --latest-limit 1 --qf %{version}-%{release}.%{arch} kernel-devel | grep . | tail -n1"
           - image: "ubuntu:24.04"
             kernel: "echo generic"
     steps:
