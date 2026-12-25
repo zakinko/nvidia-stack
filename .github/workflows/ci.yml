@@ -1,0 +1,56 @@
+name: ci
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"   # NVIDIA's repositories change, so check weekly
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning -e SC1090,SC2034 nvidia-stack.sh server-fw.sh tests/*.sh
+      - run: bash tests/run.sh
+      - run: bash tests/fw.sh
+      - run: sudo apt-get install -y -q dmidecode && bash server-fw.sh list --model XE9780
+  resolve:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["rockylinux/rockylinux:9", "rockylinux/rockylinux:10", "ubuntu:24.04"]
+        driver: ["620", "580", "595"]
+        doca: ["3.6-lts", "3.2-lts"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/src:ro" ${{ matrix.image }} bash /src/tests/resolve.sh plan ${{ matrix.driver }} ${{ matrix.doca }}
+  offline:
+    # Download on one container, then resolve in another one that has no network.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: "rockylinux/rockylinux:9"
+            kernel: "dnf -q repoquery --latest-limit 1 --qf '%{version}-%{release}.%{arch}\\n' kernel-devel | tail -n1"
+          - image: "rockylinux/rockylinux:10"
+            kernel: "dnf -q repoquery --latest-limit 1 --qf '%{version}-%{release}.%{arch}\\n' kernel-devel | tail -n1"
+          - image: "ubuntu:24.04"
+            kernel: "echo generic"
+    steps:
+      - uses: actions/checkout@v4
+      - name: download
+        run: |
+          mkdir out
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/out:/out" ${{ matrix.image }} bash -c '
+            K=$(${{ matrix.kernel }}); echo "kernel $K"
+            bash /src/nvidia-stack.sh download --dir /out/p --hgx yes --cuda none --kernel "$K" --yes'
+      - name: install side, no network
+        run: |
+          K=$(sed -n 's/^kernel=//p' out/p/choices)
+          docker run --rm --network none -e K="$K" -v "$PWD:/src:ro" -v "$PWD/out:/out" ${{ matrix.image }} bash -c '
+            sed "s/^KERNEL=.*/KERNEL=$K/" /src/nvidia-stack.sh > /tmp/nvidia-stack.sh
+            mkdir -p /tmp/tests; cp /src/tests/resolve.sh /tmp/tests/
+            bash /tmp/tests/resolve.sh offline /out/p'
